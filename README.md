@@ -7,4 +7,4 @@ Interestingly, Yoshi's Safari is the only Super Scope game to use an official Ni
 The formatting of and comments in the reconstructed source were based loosely on the formatting and style of the Multi5 sources.  
   
 # Notes
-The mouse BIOS has a bug in the `speed_change` routine where `lda mouse_con,x` should be `lda mouse_con0,x`. This code, when assembled, will read from a bogus location in memory (likely ROM as `mouse_con` is a stray label above the actual `mouse_con0` and `mouse_con1` variable declarations) and mouse detection will fail, causing `speed_change` to return early.
+The mouse BIOS has a typo in the `speed_change` routine where `lda mouse_con,x` should be `lda mouse_con0,x`. When assembled as-is, `speed_change` will read from a bogus location in memory (likely ROM as `mouse_con` is a stray label above the actual `mouse_con0` and `mouse_con1` variable declarations) and mouse detection will fail, causing `speed_change` to return early.

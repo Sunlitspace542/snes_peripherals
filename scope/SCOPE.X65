@@ -187,6 +187,7 @@ _70
 		STZ		scope_sw_rept
 		PLP
 		RTS
+
 ;================================================================
 ;		Scope driver routine version 1.00
 ;		(Caution)
