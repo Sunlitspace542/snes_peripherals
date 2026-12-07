@@ -1,0 +1,206 @@
+		ON816
+		PUBALL
+		ASSUME	0,0
+MEM16	macro
+		ON16A
+		endm
+MEM8	macro
+		OFF16A
+		endm
+IDX16	macro
+		ON16I
+		endm
+IDX8	macro
+		OFF16I
+		endm
+;****************************************************************
+;****************************************************************
+;		scope.x65
+;		Scope driver routine ver 1.00 (RECONSTRUCTION)
+;		Date
+;		(c) 1993 Nintendo
+;****************************************************************
+;****************************************************************
+; (Caution)
+; 1. Enable controller automatic read when read_scope routine is used.
+; 2. This BIOS is called once every frame.
+;
+BANK80	GROUP	080H
+
+;================================================================
+;		Scope BIOS start code
+;		Please do not delete this code
+;================================================================
+	DB		'START OF SCOPE BIOS'
+
+;================================================================
+;		RAM define table
+;================================================================
+BANKEQU	GROUP	0
+
+scope_sw				DS	2	; ($0058) Buttons held
+scope_swt				DS	2	; ($005C) Buttons triggered (newly pressed)
+scope_sb				DS	2	; ($0060) Previous button state
+
+scope_rept_count		DS	2	; ($0066) Held button repeat countdown
+
+scope_sw_state			DS	2	; ($0127) Filtered held state
+scope_swt_state			DS	2	; ($0129) Newly pressed state
+scope_sw_rept			DS	2	; ($012B) Newly pressed or repeated held buttons
+scope_sw_last			DS	2	; ($012D) Previous held button state
+scope_rept_delay		DS	2	; ($012F) Initial repeat delay, set elsewhere
+scope_rept_interval		DS	2	; ($0131) Repeat interval after the initial delay, set elsewhere
+scope_h_offset			DS	2	; ($0133) Super Scope H position offset, set with calibration
+scope_v_offset			DS	2	; ($0135) Super Scope V position offset, set with calibration
+scope_h					DS	2	; ($0137) Super Scope H position
+scope_v					DS	2	; ($0139) Super Scope V position
+scope_h_final			DS	2	; ($013B) Corrected H position
+scope_v_final			DS	2	; ($013D) Corrected V position
+scope_latch_miss		DS	2	; ($013F) Low byte increments on a missed latch
+
+;================================================================
+;		Button define table
+;================================================================
+sw_fire		equ	8000H
+sw_cursor	equ	4000H
+sw_turbo	equ	2000H
+sw_pause	equ	1000H
+
+BANK80	GROUP	080H
+
+;****************************************************************
+; (Caution)
+; Contents of register A, B will be destroyed after this routine.
+;
+read_scope
+		PHP
+		MEM8
+		SEP		#20H
+		LDA		213FH
+		AND		#40H		;Is latch set?
+		BEQ		_10			; NO->Branch, scope miss
+							; YES->Get scope position
+		LDA		213CH
+		STA		scope_h
+		STA		scope_h_offset
+		LDA		213CH
+		AND		#01H
+		STA		scope_h_offset+1
+		STA		scope_h+1
+		LDA		213DH
+		STA		scope_v_offset
+		STA		scope_v
+		LDA		213DH
+		AND		#01H
+		STA		scope_v_offset+1
+		STA		scope_v+1
+		MEM16
+		REP		#20H
+		LDA		scope_h_final		;correct scope offset based on calibration
+		CLC
+		ADC		scope_h_offset
+		STA		scope_h_offset
+		LDA		scope_v_final
+		CLC
+		ADC		scope_v_offset
+		STA		scope_v_offset
+		STZ		scope_latch_miss	;clear latch miss counter
+		BRA		_20
+_10
+		INC		scope_latch_miss	;increment counter if scope didn't latch
+_20
+		MEM8
+		SEP		#20H
+
+;<automatic controller read enabled?>
+_30
+		LDA		4212H
+		AND		#01H
+		BNE		_30
+
+;<store data of port #2>
+		MEM16
+		REP		#20H
+		LDA		421AH
+		STA		scope_sw
+		EOR		scope_sb
+		AND		scope_sw
+		STA		scope_swt
+		LDA		scope_sw
+		STA		scope_sb
+
+;<device ID valid?>
+		LDA		scope_sw
+		AND		#0CFFH		;check fixed ID bits, but not offscreen/noise bits
+		CMP		#00FFH		;offscreen/noise bits set?
+		BNE		_70			; YES->Branch, clear button states
+		LDA		scope_latch_miss	;scope latched?
+		BEQ		_40					; YES->Branch, read new button state
+		LDA		scope_sw			; NO->Read last held button state
+		AND		scope_sw_last
+		STA		scope_sw_last
+		LDA		scope_sw
+		AND		#sw_pause		;mask out all buttons other than pause
+		STA		scope_sw_state
+		LDA		scope_swt
+		AND		#sw_pause
+		STA		scope_swt_state
+		PLP
+		RTS
+
+_40
+		LDA		scope_sw	;get currently held buttons
+		STA		scope_sw_state
+		EOR		scope_sw_last
+		AND		scope_sw
+		STA		scope_swt_state
+		STA		scope_sw_rept
+		LDA		scope_sw
+		BEQ		_50		;reset repeat delay and store last held buttons if no buttons held
+		CMP		scope_sw_last
+		BNE		_50		;reset repeat delay and store last held buttons if last held buttons do not match those currently held
+		DEC		scope_rept_count
+		BNE		_60		;if repeat counter nonzero, store last held buttons
+						;else, store currently held buttons as repeated buttons and reset interval
+		LDA		scope_sw
+		STA		scope_sw_rept
+		LDA		scope_rept_interval
+		STA		scope_rept_count
+		BRA		_60
+
+_50	
+		LDA		scope_rept_delay		;reset repeat delay
+		STA		scope_rept_count
+
+_60
+		LDA		scope_sw		;store last held buttons
+		STA		scope_sw_last
+		PLP
+		RTS
+
+;<clear button states>
+_70
+		STZ		scope_sw
+		STZ		scope_swt
+		STZ		scope_sw_state
+		STZ		scope_swt_state
+		STZ		scope_sw_rept
+		PLP
+		RTS
+;================================================================
+;		Scope driver routine version 1.00
+;		(Caution)
+;		When routine is used as is, please don't delete this code.
+;		If this routine is modified, please use the following code instead.
+;		'MODIFIED FROM SHVC SCOPE BIOS Ver 1.00'
+;
+;****************************************************************
+		DB		'NINTENDO SHVC SCOPE BIOS Ver1.00'
+
+;****************************************************************
+;		Scope BIOS end code
+;		Please do not delete this code
+;****************************************************************
+		DB		'END OF SCOPE BIOS'
+
+		END
