@@ -1,4 +1,4 @@
-# SNES peripheral BIOS sources
+# SNES Peripheral BIOS Sources
 This repository contains the source code to the BIOS programs for communicating with the SNES Mouse, Multiplayer 5 (Multi5), and Super Scope.  
 The sources for the Mouse and Multi5 were transcribed from Book II of the Super NES Development Manual. Source code for the mouse BIOS [already exists otherwise](https://snescentral.com/article.php?id=1240), but the copy included here is formatted similarly to how it is presented in the manual.  
   

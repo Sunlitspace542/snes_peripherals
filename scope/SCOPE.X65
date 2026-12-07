@@ -48,8 +48,8 @@ scope_sw_state			DS	2	; ($0127) Filtered held state
 scope_swt_state			DS	2	; ($0129) Newly pressed state
 scope_sw_rept			DS	2	; ($012B) Newly pressed or repeated held buttons
 scope_sw_last			DS	2	; ($012D) Previous held button state
-scope_rept_delay		DS	2	; ($012F) Initial repeat delay, set elsewhere
-scope_rept_interval		DS	2	; ($0131) Repeat interval after the initial delay, set elsewhere
+scope_rept_delay		DS	2	; ($012F) Initial repeat delay, set elsewhere (Yoshi's Safari sets this to 4)
+scope_rept_interval		DS	2	; ($0131) Repeat interval after the initial delay, set elsewhere (Yoshi's Safari sets this to 4)
 scope_h_offset			DS	2	; ($0133) Super Scope H position offset, set with calibration
 scope_v_offset			DS	2	; ($0135) Super Scope V position offset, set with calibration
 scope_h					DS	2	; ($0137) Super Scope H position
